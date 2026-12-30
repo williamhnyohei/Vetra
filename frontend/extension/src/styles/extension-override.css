@@ -1,0 +1,31 @@
+/* Popup shell — keep scoped; avoid global * rules that break motion/toggles */
+html,
+body {
+  width: 420px;
+  height: 600px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+#root {
+  width: 420px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.w-popup,
+.h-popup {
+  width: 420px;
+  height: 600px;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}

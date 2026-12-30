@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vetra - Test Devnet Transaction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .status {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .logs {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        .log-line {
+            margin-bottom: 5px;
+        }
+
+        .log-success { color: #4ec9b0; }
+        .log-error { color: #f48771; }
+        .log-warning { color: #ce9178; }
+        .log-info { color: #9cdcfe; }
+
+        .network-badge {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛡️ Vetra Test</h1>
+        <p class="subtitle">Teste de Interceptação de Transações - Solana Devnet</p>
+        
+        <span class="network-badge">🌐 DEVNET</span>
+
+        <div class="info-box">
+            <strong>📋 Como funciona:</strong><br>
+            1. Conecte sua carteira Phantom (em modo Devnet)<br>
+            2. Clique em "Enviar Transação de Teste"<br>
+            3. Vetra deve interceptar e mostrar popup de análise<br>
+            4. Veja os logs abaixo para debugging
+        </div>
+
+        <div id="status" class="status">
+            ⏳ Aguardando conexão da carteira...
+        </div>
+
+        <button id="connectBtn" onclick="connectWallet()">
+            🔌 Conectar Phantom Wallet
+        </button>
+
+        <button id="sendBtn" onclick="sendTestTransaction()" disabled>
+            🚀 Enviar Transação de Teste (0.01 SOL)
+        </button>
+        
+        <button id="fakeTxBtn" onclick="generateFakeTransaction()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            🎲 Simular Transação
+        </button>
+
+        <button onclick="clearLogs()">
+            🗑️ Limpar Logs
+        </button>
+        
+        <div id="fakeStats" style="margin-top: 20px; padding: 15px; background: rgba(102, 126, 234, 0.1); border-radius: 8px; border: 1px solid rgba(102, 126, 234, 0.3); display: none;">
+            <h4 style="margin: 0 0 10px 0; color: #667eea;">📊 Última Transação Analisada:</h4>
+            <div id="fakeDetails" style="font-size: 14px; line-height: 1.8;"></div>
+        </div>
+
+        <div class="logs" id="logs"></div>
+    </div>
+
+    <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+    <script>
+        const DEVNET_RPC = 'https://supertea-solanan-66b1.devnet.rpcpool.com/d914275f-7a7d-491c-9f0e-61cb6466f39a';
+        const connection = new solanaWeb3.Connection(DEVNET_RPC, 'confirmed');
+        
+        let walletPublicKey = null;
+
+        function log(message, type = 'info') {
+            const logsDiv = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const logClass = `log-${type}`;
+            
+            const logLine = document.createElement('div');
+            logLine.className = `log-line ${logClass}`;
+            logLine.textContent = `[${timestamp}] ${message}`;
+            
+            logsDiv.appendChild(logLine);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            
+            console.log(message);
+        }
+
+        function setStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+            log('Logs cleared', 'info');
+        }
+
+        async function connectWallet() {
+            try {
+                log('🔌 Tentando conectar ao Phantom...', 'info');
+                setStatus('🔌 Conectando ao Phantom...', 'info');
+
+                if (!window.solana) {
+                    throw new Error('Phantom Wallet não encontrado! Instale a extensão Phantom.');
+                }
+
+                log('✅ window.solana detectado', 'success');
+                log(`📦 isPhantom: ${window.solana.isPhantom}`, 'info');
+                log(`📦 publicKey: ${window.solana.publicKey?.toString() || 'não conectado'}`, 'info');
+
+                const resp = await window.solana.connect();
+                walletPublicKey = resp.publicKey;
+
+                log(`✅ Conectado ao Phantom!`, 'success');
+                log(`🔑 Public Key: ${walletPublicKey.toString()}`, 'success');
+                
+                setStatus(`✅ Conectado: ${walletPublicKey.toString().substring(0, 8)}...`, 'success');
+                
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('sendBtn').disabled = false;
+
+                // Verificar saldo
+                const balance = await connection.getBalance(walletPublicKey);
+                const balanceSOL = balance / solanaWeb3.LAMPORTS_PER_SOL;
+                log(`💰 Saldo: ${balanceSOL.toFixed(4)} SOL`, 'info');
+
+                if (balanceSOL < 0.01) {
+                    log('⚠️ Saldo baixo! Faça airdrop: solana airdrop 2', 'warning');
+                    setStatus('⚠️ Saldo baixo na Devnet! Faça airdrop primeiro.', 'error');
+                }
+
+            } catch (error) {
+                log(`❌ Erro ao conectar: ${error.message}`, 'error');
+                setStatus(`❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function sendTestTransaction() {
+            try {
+                log('🚀 Iniciando transação de teste...', 'info');
+                setStatus('🚀 Criando transação...', 'info');
+
+                if (!walletPublicKey) {
+                    throw new Error('Carteira não conectada!');
+                }
+
+                // Criar endereço de destino aleatório
+                const destPubkey = solanaWeb3.Keypair.generate().publicKey;
+                log(`📤 Origem: ${walletPublicKey.toString()}`, 'info');
+                log(`📥 Destino: ${destPubkey.toString()}`, 'info');
+                log(`💰 Valor: 0.01 SOL (10000000 lamports)`, 'info');
+
+                // Criar transação de transferência
+                const transaction = new solanaWeb3.Transaction().add(
+                    solanaWeb3.SystemProgram.transfer({
+                        fromPubkey: walletPublicKey,
+                        toPubkey: destPubkey,
+                        lamports: 10000000, // 0.01 SOL
+                    })
+                );
+
+                // Pegar blockhash recente
+                log('🔗 Obtendo blockhash da Devnet...', 'info');
+                const { blockhash } = await connection.getLatestBlockhash();
+                transaction.recentBlockhash = blockhash;
+                transaction.feePayer = walletPublicKey;
+
+                log('✅ Transação criada com sucesso', 'success');
+                log('📝 Instruções na transação: ' + transaction.instructions.length, 'info');
+                
+                // ========================================
+                // 🔥 MOMENTO CRÍTICO: VETRA DEVE INTERCEPTAR AQUI!
+                // ========================================
+                log('⚠️ CHAMANDO window.solana.signTransaction()...', 'warning');
+                log('🛡️ VETRA DEVE INTERCEPTAR AGORA!', 'warning');
+                setStatus('🛡️ Vetra deve interceptar a transação agora...', 'info');
+
+                const signedTransaction = await window.solana.signTransaction(transaction);
+
+                log('✅ Transação assinada!', 'success');
+                log('📝 Signature length: ' + signedTransaction.signatures.length, 'info');
+
+                // Enviar para a blockchain
+                log('📤 Enviando transação para Devnet...', 'info');
+                const signature = await connection.sendRawTransaction(signedTransaction.serialize());
+
+                log(`✅ Transação enviada!`, 'success');
+                log(`🔗 Signature: ${signature}`, 'success');
+                log(`🌐 Ver em: https://solscan.io/tx/${signature}?cluster=devnet`, 'info');
+
+                setStatus(`✅ Transação enviada! Signature: ${signature.substring(0, 8)}...`, 'success');
+
+                // Aguardar confirmação
+                log('⏳ Aguardando confirmação...', 'info');
+                const confirmation = await connection.confirmTransaction(signature, 'confirmed');
+                
+                if (confirmation.value.err) {
+                    log(`❌ Transação falhou: ${confirmation.value.err}`, 'error');
+                } else {
+                    log(`✅ Transação confirmada!`, 'success');
+                }
+
+            } catch (error) {
+                log(`❌ Erro: ${error.message}`, 'error');
+                setStatus(`❌ Erro: ${error.message}`, 'error');
+                
+                if (error.message.includes('Vetra')) {
+                    log('🛡️ SUCESSO! Vetra bloqueou a transação!', 'success');
+                    setStatus('🛡️ Vetra interceptou e bloqueou a transação!', 'success');
+                }
+            }
+        }
+
+        // Log inicial
+        window.addEventListener('load', () => {
+            log('🌐 Página carregada', 'info');
+            log(`📍 RPC Devnet: ${DEVNET_RPC}`, 'info');
+            log('⏳ Aguardando conexão da carteira...', 'info');
+
+            // Vetra hook status (must be http:// not file://)
+            setTimeout(() => {
+                const hook = window.__VETRA_HOOK__;
+                const injected = window.__VETRA_INTERCEPTOR__ || window.__VETRA_INJECTED__;
+                if (hook || injected) {
+                    log(`🛡️ Vetra hook: ${hook || 'present'} interceptor=${!!injected}`, 'success');
+                } else {
+                    log('⚠️ Vetra NÃO detectado nesta página — Reload da extensão + refresh aqui', 'warning');
+                }
+                if (window.solana) {
+                    log('✅ Phantom detectado!', 'success');
+                    log(`📦 isPhantom: ${window.solana.isPhantom}`, 'info');
+                    log(`📦 vetra_patched: ${!!window.solana.__vetra_method_patched}`, 'info');
+                } else {
+                    log('❌ Phantom não encontrado!', 'error');
+                    setStatus('❌ Instale a extensão Phantom Wallet', 'error');
+                }
+            }, 1000);
+        });
+
+        window.addEventListener('message', (ev) => {
+            if (ev.source !== window) return;
+            if (ev.data?.type === 'VETRA_TRANSACTION_REQUEST') {
+                log('🛡️ Vetra INTERCEPTOU sign — analisando...', 'success');
+            }
+            if (ev.data?.type === 'VETRA_TRANSACTION_RESPONSE') {
+                const r = ev.data.response || {};
+                log(`📥 Vetra análise: ${r.riskLevel || '?'} score=${r.riskScore ?? '?'}`, 'success');
+            }
+        });
+
+        // Detectar mudanças no window.solana (para debugging)
+        let checkCount = 0;
+        const checkInterval = setInterval(() => {
+            checkCount++;
+            if (window.solana) {
+                console.log(`[Check ${checkCount}] window.solana existe:`, window.solana);
+            } else {
+                console.log(`[Check ${checkCount}] window.solana ainda não existe`);
+            }
+            
+            if (checkCount >= 20) {
+                clearInterval(checkInterval);
+            }
+        }, 500);
+        // ================================================================
+        // 🎲 SIMULADOR DE TRANSAÇÕES (PARA DEMONSTRAÇÃO)
+        // ================================================================
+        
+        const TOKENS = ['SOL', 'USDC', 'USDT', 'RAY', 'SRM', 'ORCA'];
+        
+        const RISK_SCENARIOS = [
+            {
+                level: 'low',
+                scoreRange: [0, 30],
+                reasons: [
+                    'Endereço conhecido e verificado',
+                    'Transação de valor normal',
+                    'Destinatário possui boa reputação',
+                    'Sem sinais de phishing'
+                ]
+            },
+            {
+                level: 'medium',
+                scoreRange: [31, 60],
+                reasons: [
+                    'Endereço novo sem histórico',
+                    'Valor acima da média',
+                    'Contrato não auditado',
+                    'Atividade recente suspeita no destino'
+                ]
+            },
+            {
+                level: 'high',
+                scoreRange: [61, 85],
+                reasons: [
+                    'Endereço associado a múltiplos scams',
+                    'Padrão similar a rugpull',
+                    'Site usa técnicas de phishing',
+                    'Valor muito alto para conta nova'
+                ]
+            },
+            {
+                level: 'critical',
+                scoreRange: [86, 100],
+                reasons: [
+                    '🚨 SCAM CONFIRMADO - Endereço em blacklist',
+                    '🚨 Site de phishing detectado',
+                    '🚨 Contrato malicioso identificado',
+                    '🚨 Tentativa de drenagem de carteira'
+                ]
+            }
+        ];
+        
+        function generateRandomAddress() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz123456789';
+            let address = '';
+            for (let i = 0; i < 44; i++) {
+                address += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return address;
+        }
+        
+        function generateAmount(token) {
+            if (token === 'SOL') {
+                return (Math.random() * 100 + 0.01).toFixed(6);
+            } else if (token === 'USDC' || token === 'USDT') {
+                return (Math.random() * 10000 + 1).toFixed(2);
+            } else {
+                return (Math.random() * 100000 + 10).toFixed(2);
+            }
+        }
+        
+        function selectRiskScenario() {
+            const rand = Math.random() * 100;
+            if (rand < 50) return RISK_SCENARIOS[0]; // 50% low
+            if (rand < 80) return RISK_SCENARIOS[1]; // 30% medium
+            if (rand < 95) return RISK_SCENARIOS[2]; // 15% high
+            return RISK_SCENARIOS[3]; // 5% critical
+        }
+        
+        async function generateFakeTransaction() {
+            log('🎲 Simulando transação...', 'info');
+            
+            if (!walletPublicKey) {
+                log('⚠️ Conecte a wallet primeiro!', 'warning');
+                return;
+            }
+            
+            const scenario = selectRiskScenario();
+            const token = TOKENS[Math.floor(Math.random() * TOKENS.length)];
+            const amount = generateAmount(token);
+            const toAddress = generateRandomAddress();
+            
+            const [minScore, maxScore] = scenario.scoreRange;
+            const riskScore = Math.floor(Math.random() * (maxScore - minScore + 1)) + minScore;
+            
+            const numReasons = Math.floor(Math.random() * 2) + 2;
+            const shuffledReasons = [...scenario.reasons].sort(() => Math.random() - 0.5);
+            const selectedReasons = shuffledReasons.slice(0, numReasons);
+            
+            // Gerar hash realista (64 caracteres hex)
+            const generateTxHash = () => {
+                const chars = '0123456789abcdef';
+                let hash = '';
+                for (let i = 0; i < 64; i++) {
+                    hash += chars[Math.floor(Math.random() * chars.length)];
+                }
+                return hash;
+            };
+            
+            const fakeTransaction = {
+                transaction_hash: generateTxHash(),
+                from_address: walletPublicKey.toString(),
+                to_address: toAddress,
+                amount: amount,
+                token: token,
+                network: 'devnet',
+                status: 'pending',
+                metadata: JSON.stringify({
+                    generated_at: new Date().toISOString(),
+                    risk_score: riskScore,
+                    risk_level: scenario.level,
+                    risk_reasons: selectedReasons
+                })
+            };
+            
+            log(`💰 Valor: ${amount} ${token}`, 'info');
+            log(`📊 Nível de Risco: ${scenario.level.toUpperCase()} (${riskScore}/100)`, 
+                scenario.level === 'critical' ? 'error' : scenario.level === 'high' ? 'warning' : 'info');
+            log(`📍 Para: ${toAddress.substring(0, 20)}...`, 'info');
+            
+            // Mostrar detalhes
+            const statsDiv = document.getElementById('fakeStats');
+            const detailsDiv = document.getElementById('fakeDetails');
+            
+            const riskColor = {
+                low: '#10b981',
+                medium: '#f59e0b',
+                high: '#ef4444',
+                critical: '#dc2626'
+            }[scenario.level];
+            
+            detailsDiv.innerHTML = `
+                <div style="color: #333;"><strong>💰 Valor:</strong> ${amount} ${token}</div>
+                <div style="color: ${riskColor};"><strong>📊 Risco:</strong> ${scenario.level.toUpperCase()} (${riskScore}/100)</div>
+                <div style="color: #666;"><strong>📍 Destino:</strong> ${toAddress.substring(0, 30)}...</div>
+                <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(102, 126, 234, 0.2);">
+                    <strong>⚠️ Razões:</strong>
+                    <ul style="margin: 5px 0 0 20px; padding: 0;">
+                        ${selectedReasons.map(r => `<li style="margin: 3px 0;">${r}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            statsDiv.style.display = 'block';
+            
+            // Enviar para o backend (endpoint público para demos)
+            try {
+                log('📤 Enviando para backend...', 'info');
+                
+                const response = await fetch('https://vetra-production.up.railway.app/api/transactions/analyze-demo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(fakeTransaction)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    log('✅ Transação analisada e salva!', 'success');
+                    log(`🆔 ID: ${result.id || result.transaction_id || 'N/A'}`, 'success');
+                } else {
+                    const error = await response.text();
+                    log(`❌ Erro ao salvar: ${error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Erro de rede: ${error.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

@@ -1,10 +1,10 @@
+# Reference only. GitHub does not apply this file automatically.
 # Repository Settings Configuration
 # This file documents the recommended repository settings for Vetra
 
 # General Settings
 name: "Vetra"
 description: "Chrome Extension (MV3) que analisa transações Solana antes de assinar. Análise local com heurísticas, risk score visual e attestations on-chain via Anchor com sistema de reputação. Privacy-first por padrão."
-homepage: "https://vetra.com"
 topics:
   - "chrome-extension"
   - "solana"
@@ -32,11 +32,11 @@ branch_protection:
     required_status_checks:
       strict: true
       contexts:
-        - "CI/CD Pipeline"
-        - "Linting"
-        - "Type Checking"
-        - "Testing"
-        - "Build"
+        - "extension (lint)"
+        - "extension (type-check)"
+        - "extension (test)"
+        - "extension (build)"
+        - "security"
     enforce_admins: true
     required_pull_request_reviews:
       required_approving_review_count: 1

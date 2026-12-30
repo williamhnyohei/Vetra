@@ -129,7 +129,8 @@ Examples:
    ```
 
 2. **Create a Pull Request**
-   - Use the provided PR template
+   - Keep the default template for general changes. To select a specific template, open the comparison URL for your branch before creating the PR. Append `?template=bug_fix.md` for a fix or `?template=feature_request.md` for a feature. Use `&template=` if the URL already has a query string.
+   - Preview the [bug fix](.github/PULL_REQUEST_TEMPLATE/bug_fix.md) and [feature](.github/PULL_REQUEST_TEMPLATE/feature_request.md) templates. GitHub loads them from the default branch after merge.
    - Provide a clear description
    - Link related issues
    - Add screenshots if applicable
@@ -201,10 +202,10 @@ src/
 pnpm test
 
 # Run tests in watch mode
-pnpm test:watch
+pnpm --filter @vetra/extension test:watch
 
 # Run tests with coverage
-pnpm test:coverage
+pnpm --filter @vetra/extension test --coverage
 ```
 
 ### Writing Tests
@@ -232,7 +233,9 @@ pnpm test:coverage
 
 ## 🏷️ Release Process
 
-### Versioning
+Pushing a tag matching `v*` builds the extension and uploads `vetra-extension.zip` as a GitHub Actions artifact. Review the package before submitting it manually to the Chrome Web Store.
+
+## Versioning
 
 We follow [Semantic Versioning](https://semver.org/):
 - `MAJOR` - Breaking changes
@@ -249,7 +252,6 @@ We follow [Semantic Versioning](https://semver.org/):
 
 ## 🤔 Getting Help
 
-- **Discord**: Join our community Discord
 - **GitHub Discussions**: Use GitHub Discussions for questions
 - **Issues**: Create an issue for bugs or feature requests
 

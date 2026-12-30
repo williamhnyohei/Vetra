@@ -1,89 +1,45 @@
-name: CI/CD Pipeline
+name: Extension CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, develop]
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  extension:
     runs-on: ubuntu-latest
-    
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [18.x, 20.x]
-    
+        task: [lint, type-check, test, build]
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Setup Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-        
-    - name: Install pnpm
-      uses: pnpm/action-setup@v2
-      with:
-        version: latest
-        
-    - name: Install dependencies
-      run: pnpm install
-      
-    - name: Run linting
-      run: pnpm lint
-      
-    - name: Run type checking
-      run: pnpm type-check
-      
-    - name: Run tests
-      run: pnpm test
-      
-    - name: Build extension
-      run: pnpm build
-      
-    - name: Upload build artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: extension-build-${{ matrix.node-version }}
-        path: frontend/extension/dist/
-        retention-days: 7
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vetra/extension run ${{ matrix.task }}
+      - uses: actions/upload-artifact@v4
+        if: matrix.task == 'build'
+        with:
+          name: extension-build
+          path: frontend/extension/dist/
+          if-no-files-found: error
+          retention-days: 7
 
   security:
     runs-on: ubuntu-latest
-    needs: test
-    
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Run security audit
-      run: pnpm audit
-      
-    - name: Run dependency check
-      run: pnpm outdated
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: [test, security]
-    if: github.ref == 'refs/heads/main'
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Download build artifacts
-      uses: actions/download-artifact@v4
-      with:
-        name: extension-build-20.x
-        path: dist/
-        
-    - name: Create release
-      uses: softprops/action-gh-release@v1
-      with:
-        files: dist/**/*
-        generate_release_notes: true
-        draft: false
-        prerelease: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - run: pnpm audit

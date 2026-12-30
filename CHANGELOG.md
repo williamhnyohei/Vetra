@@ -1,104 +1,83 @@
-# 📝 Changelog
+# Changelog
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+---
+
 ## [Unreleased]
 
 ### Added
-- Initial project setup with monorepo architecture
-- Chrome Extension foundation with Manifest V3
-- React + TypeScript + Vite development environment
-- TailwindCSS for styling
-- Internationalization support (English/Portuguese)
-- Google OAuth integration
-- Welcome screen with login options
-- Home dashboard with transaction monitoring
-- Transaction analysis page
-- Connect wallet functionality
-- Plans and pricing page
-- Settings configuration
-- History page with transaction records
-- Risk analysis and fraud detection system
+- Bug fix and feature PR templates, contribution guidelines and extension workflows.
+- Multi-Agent Risk Analysis System integration
+- Comprehensive backend API with 30+ endpoints
+- 7 frontend screens (Welcome, Home, Transaction Analysis, Wallet, Plans, Settings, History)
+- PostgreSQL database with 4 tables (users, transactions, attestations, providers)
+- Redis caching layer
+- WebSocket real-time notifications
+- Docker deployment setup
+- CI/CD pipeline with GitHub Actions
+- Comprehensive documentation (API specs, implementation guides)
+- Google OAuth authentication
+- Guest mode authentication
+- Rate limiting and security middleware
+- Prometheus metrics endpoint
+- Health check system
+- Mock Multi-Agent server for testing
 
 ### Changed
-- Project structure reorganized into frontend/backend separation
-- UI components updated to match design specifications
-- Authentication flow improved with guest login option
-- Navigation system implemented for seamless user experience
-
-### Fixed
-- Border radius issues on extension popup
-- Icon loading and display problems
-- Layout and spacing inconsistencies
-- Authentication state management
-- Asset path resolution for production builds
-
-## [0.1.0] - 2024-01-XX
-
-### Added
-- Initial release
-- Basic Chrome Extension functionality
-- User authentication system
-- Transaction monitoring interface
-- Risk assessment features
-- Multi-language support
+- README.md updated with professional documentation
+- Project structure reorganized (frontend/backend separation)
+- Authentication system improved with JWT refresh tokens
 
 ### Security
-- Secure OAuth implementation
-- Content Security Policy (CSP) headers
-- Input validation and sanitization
-- Secure storage for user data
+- Helmet.js security headers
+- CORS configuration
+- Input validation on all endpoints
+- Rate limiting per IP and user
+- JWT token authentication
 
 ---
 
-## 📋 Changelog Guidelines
-
-### Format
-
-```
-## [Version] - YYYY-MM-DD
+## [0.1.0] - 2024-01-07
 
 ### Added
-- New features
+- Initial project setup
+- Basic Chrome Extension structure
+- Frontend UI components
+- Backend API foundation
+- Database schema design
+- Authentication system
+- Risk analysis placeholder
 
-### Changed
-- Changes to existing functionality
-
-### Deprecated
-- Soon-to-be removed features
-
-### Removed
-- Removed features
-
-### Fixed
-- Bug fixes
-
-### Security
-- Security improvements
-```
-
-### Version Numbering
-
-- **MAJOR** (1.0.0): Breaking changes
-- **MINOR** (0.1.0): New features, backward compatible
-- **PATCH** (0.0.1): Bug fixes, backward compatible
-
-### Categories
-
-- **Added**: New features
-- **Changed**: Changes to existing functionality
-- **Deprecated**: Soon-to-be removed features
-- **Removed**: Removed features
-- **Fixed**: Bug fixes
-- **Security**: Security improvements
+### Infrastructure
+- pnpm workspace configuration
+- Docker Compose for development
+- GitHub repository templates
+- CI/CD pipeline setup
 
 ---
 
-## 🔗 Links
+## Types of Changes
 
-- [Keep a Changelog](https://keepachangelog.com/)
-- [Semantic Versioning](https://semver.org/)
-- [Conventional Commits](https://www.conventionalcommits.org/)
+- `Added` for new features
+- `Changed` for changes in existing functionality
+- `Deprecated` for soon-to-be removed features
+- `Removed` for now removed features
+- `Fixed` for any bug fixes
+- `Security` for vulnerability fixes
+
+---
+
+## Versioning
+
+- **MAJOR** version for incompatible API changes
+- **MINOR** version for new functionality (backwards-compatible)
+- **PATCH** version for bug fixes (backwards-compatible)
+
+---
+
+[Unreleased]: https://github.com/vetra/vetra/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/vetra/vetra/releases/tag/v0.1.0

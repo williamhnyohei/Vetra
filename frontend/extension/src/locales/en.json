@@ -1,0 +1,137 @@
+{
+  "welcome": {
+    "title": "Welcome to Vetra",
+    "subtitle": "Your protection extension for crypto transactions",
+    "googleButton": "Sign in with Google",
+    "guestButton": "Continue as guest",
+    "disclaimer": "Vetra helps intercept high-risk transactions — Your decisions remain yours."
+  },
+  "common": {
+    "vetra": "Vetra",
+    "tagline": "Your crypto antivirus",
+    "beginnerMode": "Beginner Mode",
+    "connectWallet": "Connect Wallet",
+    "yes": "Yes",
+    "no": "No",
+    "proceed": "Proceed",
+    "cancel": "Cancel",
+    "simulate": "Simulate with minimum value",
+    "report": "Report suspicion"
+  },
+  "navigation": {
+    "home": "Home",
+    "history": "History",
+    "settings": "Settings"
+  },
+  "home": {
+    "status": "Status",
+    "protected": "Protected",
+    "connectedWallet": "Connected wallet",
+    "free": "Free",
+    "highRiskDetected": "High-risk transaction detected",
+    "viewAnalysis": "View analysis",
+    "block": "Block",
+    "recentActivity": "Recent Activity",
+    "history": "History",
+    "plans": "Plans"
+  },
+  "risk": {
+    "low": "Low Risk",
+    "medium": "Medium Risk", 
+    "high": "High Risk",
+    "score": "Risk Score",
+    "whyThisScore": "Why this score?",
+    "whatToDo": "What to do?"
+  },
+  "transaction": {
+    "type": "Type",
+    "amount": "Amount",
+    "to": "To",
+    "time": "Time",
+    "pending": "Pending Transaction",
+    "approved": "Approved",
+    "rejected": "Rejected"
+  },
+  "explanation": {
+    "title": "Understand your transaction",
+    "transfer": "You are transferring {amount} {token} from your wallet ({from}) to the destination wallet ({to}).",
+    "swap": "You are swapping {amount} {token} for another token. This involves interacting with a decentralized exchange contract.",
+    "approve": "You are giving permission for an application (contract) to spend your {token} on your behalf. Be careful with unlimited permissions!",
+    "default": "This is a \"{type}\" transaction. It involves {amount} {token} and interacts with address {to}."
+  },
+  "feedback": {
+    "title": "Was this alert helpful?",
+    "thankYou": "Thank you for your feedback!"
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "free": "Free",
+    "signInWithGoogle": "Sign in with Google",
+    "preferences": "Preferences",
+    "theme": "Theme",
+    "themeDescription": "Choose between light or dark theme",
+    "dark": "Dark",
+    "light": "Light",
+    "soundAlerts": "Sound Alerts",
+    "soundAlertsDescription": "Play sound when detecting risky transactions",
+    "language": "Language",
+    "languageDescription": "Interface Language",
+    "aiPersonalization": "AI Personalization",
+    "proFeature": "Pro Feature",
+    "aiRigidity": "AI Rigidity",
+    "moreConservative": "More Conservative",
+    "morePermissive": "More Permissive",
+    "aiLanguage": "AI Language",
+    "aiLanguageDescription": "AI Language",
+    "shareInsights": "Share insights (anonymous)",
+    "shareInsightsDescription": "Helps improve Vetra by sharing anonymized analysis data",
+    "transactionMemory": "Transaction Memory",
+    "transactionMemoryDescription": "Allows AI to learn from your previous transactions",
+    "smartContractFingerprints": "Smart Contract fingerprints",
+    "smartContractFingerprintsDescription": "Save contract signatures for quick verification",
+    "disconnectWallet": "Disconnect Wallet",
+    "logoutAccount": "Log out of account",
+    "privacy": "Your private keys remain secure. Vetra never solicits or stores your credentials."
+  },
+  "plans": {
+    "title": "Choose your plan",
+    "free": "FREE",
+    "pro": "PRO",
+    "currentPlan": "Current plan",
+    "recommended": "RECOMMENDED",
+    "price": {
+      "free": "$0",
+      "payAsYouGo": "Pay as you go"
+    },
+    "description": {
+      "free": "Basic protection to get started",
+      "pro": "Pay only for what you use (GPT 4.0/5.0)"
+    },
+    "features": {
+      "basicRiskAnalysis": "Basic risk analysis",
+      "sevenDayHistory": "7-day history",
+      "tenInterceptionsPerDay": "Up to 10 interceptions/day",
+      "evidenceTwoSources": "Evidence from 2 sources",
+      "emailSupport": "Email support",
+      "advancedAnalysisAI": "Advanced analysis with AI",
+      "unlimitedHistory": "Unlimited history",
+      "unlimitedInterceptions": "Unlimited interceptions",
+      "evidenceMultipleSources": "Evidence from multiple sources",
+      "transactionMemory": "Transaction memory",
+      "automaticRules": "Automatic rules",
+      "walletIntegration": "Integration with Wallet *",
+      "prioritySupport": "Priority support"
+    },
+    "button": {
+      "upgrade": "Upgrade to Pro",
+      "upgrading": "Upgrading...",
+      "upgraded": "✅ Upgraded!"
+    },
+    "guarantee": "30-day guarantee - Cancel anytime",
+    "whyPro": {
+      "title": "Why choose Pro?",
+      "description": "With the Pro plan, you gain greater accuracy in analyses using cutting-edge AI models, memory of previous transactions for better pattern detection, and complete control with customized automatic rules."
+    }
+  }
+}

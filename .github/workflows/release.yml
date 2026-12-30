@@ -1,46 +1,33 @@
-name: Release
+name: Package extension
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*']
+
+permissions:
+  contents: read
 
 jobs:
-  release:
+  package:
     runs-on: ubuntu-latest
-    
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20.x'
-        cache: 'npm'
-        
-    - name: Install pnpm
-      uses: pnpm/action-setup@v2
-      with:
-        version: latest
-        
-    - name: Install dependencies
-      run: pnpm install
-      
-    - name: Build extension
-      run: pnpm build
-      
-    - name: Create Chrome Web Store package
-      run: |
-        cd frontend/extension/dist
-        zip -r ../../../vetra-extension-${{ github.ref_name }}.zip .
-        
-    - name: Upload to Chrome Web Store
-      uses: samuelmeuli/action-chrome-extension@v1
-      with:
-        extension-id: ${{ secrets.CHROME_EXTENSION_ID }}
-        client-id: ${{ secrets.CHROME_CLIENT_ID }}
-        client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}
-        refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
-        file-path: vetra-extension-${{ github.ref_name }}.zip
-        publish: true
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vetra/extension run build
+      - name: Package extension for review
+        working-directory: frontend/extension/dist
+        run: |
+          test -f manifest.json
+          zip -r "$GITHUB_WORKSPACE/vetra-extension.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetra-extension
+          path: vetra-extension.zip
+          if-no-files-found: error

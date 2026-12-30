@@ -44,7 +44,7 @@ This Code of Conduct applies both within project spaces and in public spaces whe
 
 ### Reporting Violations
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at conduct@vetra.com. All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate to the circumstances.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team through a private channel agreed with @williamhnyohei. All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate to the circumstances.
 
 The project team is obligated to maintain confidentiality with regard to the reporter of an incident. Further details of specific enforcement policies may be posted separately.
 
@@ -54,7 +54,7 @@ Project maintainers who do not follow or enforce the Code of Conduct in good fai
 
 ## 📞 Contact Information
 
-- **Email**: conduct@vetra.com
+- **Contact**: a private channel agreed with @williamhnyohei
 - **Discord**: #conduct channel
 - **GitHub**: Private repository for reports
 
