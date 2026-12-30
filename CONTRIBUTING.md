@@ -20,10 +20,16 @@ This project follows the [Contributor Covenant](https://www.contributor-covenant
 
 ### Prerequisites
 
-- Node.js 18.x or higher
-- pnpm (recommended) or npm
+- Node.js 22.22.2+ or 24.15.0+ (LTS)
+- pnpm 10.34.10 (use the version pinned in package.json)
 - Git
 - Chrome browser (for extension testing)
+
+### Dependency checks
+
+Run `pnpm install --frozen-lockfile` and `pnpm audit` from the repository root. This workspace covers the extension. The backend has a separate dependency tree.
+
+The root manifest pins two transitive dependencies. The Solana client uses Jayson 5 to avoid the older stream-json and uuid dependencies. The TypeScript ESLint parser uses patched minimatch 11. When updating either parent, check the resolved versions, run the extension tests and remove the override once the parent resolves a fixed version itself.
 
 ### Development Setup
 

@@ -5,7 +5,7 @@
 
 import type { PublicKey } from '@solana/web3.js';
 import { SystemProgram } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { TOKEN_PROGRAM_ID } from '../../solana/token-program';
 
 export interface ProgramCheckResult {
   isKnown: boolean;

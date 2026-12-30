@@ -3,7 +3,7 @@
  */
 
 import { Transaction, SystemProgram } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { TOKEN_PROGRAM_ID } from './token-program';
 
 type Instruction = Transaction['instructions'][number];
 type Key = Instruction['keys'][number];
@@ -37,7 +37,6 @@ const KNOWN_PROGRAMS: Record<string, string> = {
   [SystemProgram.programId.toBase58()]: 'System Program',
   [TOKEN_PROGRAM_ID.toBase58()]: 'Token Program',
   '11111111111111111111111111111111': 'System Program',
-  TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: 'Token Program',
   JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4: 'Jupiter Aggregator',
   whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc: 'Orca Whirlpool',
 };

@@ -5,7 +5,7 @@
 
 import type { Transaction as SolanaTransaction } from '@solana/web3.js';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { TOKEN_PROGRAM_ID } from '../solana/token-program';
 import type { RiskAnalysis } from '../../types/transaction';
 import { checkProgram } from './heuristics/program-check';
 import { checkDangerousPermissions } from './heuristics/dangerous-permissions';
