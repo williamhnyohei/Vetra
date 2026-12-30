@@ -26,7 +26,7 @@ jobs:
         run: |
           test -f manifest.json
           zip -r "$GITHUB_WORKSPACE/vetra-extension.zip" .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vetra-extension
           path: vetra-extension.zip
