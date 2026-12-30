@@ -18,7 +18,7 @@ export interface ContractAgeResult {
  * Contratos muito recentes são mais arriscados
  */
 export async function checkContractAge(
-  contractAddress: PublicKey
+  _contractAddress: PublicKey
 ): Promise<ContractAgeResult> {
   // TODO: Implementar verificação real via Solana RPC
   // - Buscar primeira transação do contrato

@@ -18,7 +18,7 @@ export interface HolderConcentrationResult {
  * Alta concentração = maior risco de manipulação/dump
  */
 export async function checkHolderConcentration(
-  tokenMint: PublicKey
+  _tokenMint: PublicKey
 ): Promise<HolderConcentrationResult> {
   // TODO: Implementar verificação real
   // - Buscar top holders via RPC ou APIs (Helius, QuickNode)

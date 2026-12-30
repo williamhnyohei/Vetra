@@ -6,7 +6,7 @@
  */
 
 (() => {
-  const g = globalThis as any;
+  const g = globalThis as typeof globalThis & { __VETRA_CONTENT_LOADED__?: boolean };
   if (g.__VETRA_CONTENT_LOADED__) {
     console.log('🟢 Vetra content: already loaded, skipping redeclare');
     return;
@@ -28,7 +28,7 @@
     return !invalidPrefixes.some((prefix) => url.startsWith(prefix));
   };
 
-  function normalizeTransactionMessage(data: any): {
+  function normalizeTransactionMessage(data: { type?: unknown; id?: unknown; payload?: { method?: unknown; transaction?: unknown }; method?: unknown; transaction?: unknown }): {
     id: string;
     payload: { method: string; transaction: unknown };
   } | null {
@@ -137,7 +137,7 @@
           | undefined) || 'auto';
 
       const id =
-        (crypto as any)?.randomUUID?.() || Math.random().toString(36).slice(2);
+        crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
 
       const handler = (ev: MessageEvent) => {
         const data = ev.data || {};

@@ -2,8 +2,11 @@
  * Transaction Parser - Extrai informações de transações Solana
  */
 
-import { Transaction, PublicKey, SystemProgram } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { Transaction, SystemProgram } from '@solana/web3.js';
+import { TOKEN_PROGRAM_ID } from './token-program';
+
+type Instruction = Transaction['instructions'][number];
+type Key = Instruction['keys'][number];
 
 export interface ParsedTransaction {
   signature?: string;
@@ -16,7 +19,11 @@ export interface ParsedTransaction {
   tokenSymbol?: string;
   programs: string[];
   accounts: string[];
-  instructions: any[];
+  instructions: Array<{
+    programId: string;
+    keys: Array<{ pubkey?: string; isSigner: boolean; isWritable: boolean }>;
+    dataLength: number;
+  }>;
   metadata: {
     programIds: string[];
     accountCount: number;
@@ -30,17 +37,16 @@ const KNOWN_PROGRAMS: Record<string, string> = {
   [SystemProgram.programId.toBase58()]: 'System Program',
   [TOKEN_PROGRAM_ID.toBase58()]: 'Token Program',
   '11111111111111111111111111111111': 'System Program',
-  TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: 'Token Program',
   JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4: 'Jupiter Aggregator',
   whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc: 'Orca Whirlpool',
 };
 
-function asBytes(data: any): Uint8Array | null {
+function asBytes(data: unknown): Uint8Array | null {
   if (!data) return null;
   if (data instanceof Uint8Array) return data;
   if (Buffer.isBuffer?.(data)) return new Uint8Array(data);
   if (Array.isArray(data)) return Uint8Array.from(data);
-  if (data?.type === 'Buffer' && Array.isArray(data.data)) return Uint8Array.from(data.data);
+  if (typeof data === 'object' && 'type' in data && data.type === 'Buffer' && 'data' in data && Array.isArray(data.data)) return Uint8Array.from(data.data);
   if (typeof data === 'string') {
     try {
       const bin = atob(data);
@@ -64,7 +70,7 @@ function readU64LE(bytes: Uint8Array, offset: number): bigint {
   return view.getBigUint64(offset, true);
 }
 
-function getSystemInstructionType(instruction: any): string {
+function getSystemInstructionType(instruction: Instruction): string {
   try {
     const bytes = asBytes(instruction.data);
     if (!bytes || bytes.length < 4) return 'Unknown';
@@ -102,7 +108,7 @@ function getSystemInstructionType(instruction: any): string {
   }
 }
 
-function programIdStr(instruction: any): string {
+function programIdStr(instruction: Instruction): string {
   try {
     if (typeof instruction.programId?.toBase58 === 'function') {
       return instruction.programId.toBase58();
@@ -114,12 +120,12 @@ function programIdStr(instruction: any): string {
   return '';
 }
 
-function pubkeyStr(key: any): string | undefined {
+function pubkeyStr(key: Key | string | { toBase58(): string }): string | undefined {
   try {
     if (!key) return undefined;
-    if (typeof key.toBase58 === 'function') return key.toBase58();
+    if (typeof key === 'string') return key;
+    if ('toBase58' in key) return key.toBase58();
     if (typeof key.pubkey?.toBase58 === 'function') return key.pubkey.toBase58();
-    if (typeof key === 'string') return key;
     if (typeof key.pubkey === 'string') return key.pubkey;
   } catch {
     /* ignore */
@@ -128,7 +134,7 @@ function pubkeyStr(key: any): string | undefined {
 }
 
 /** Extract SOL/token transfer from a single instruction (lamports / raw units). */
-function parseTransferInstruction(instruction: any): {
+function parseTransferInstruction(instruction: Instruction): {
   from?: string;
   to?: string;
   amount?: string;
@@ -198,7 +204,7 @@ function parseTransferInstruction(instruction: any): {
 /**
  * Scan every instruction — ComputeBudget / ATAs often come before Transfer.
  */
-function extractTransferFromInstructions(instructions: any[]): {
+function extractTransferFromInstructions(instructions: Instruction[]): {
   type: string;
   fromAddress?: string;
   toAddress?: string;
@@ -246,16 +252,17 @@ function extractTransferFromInstructions(instructions: any[]): {
 export function parseTransaction(transaction: Transaction): ParsedTransaction {
   try {
     const instructions = transaction.instructions || [];
-    const programs = instructions.map((ix) => programIdStr(ix)).filter(Boolean);
+    const programs = instructions.map((ix) => programIdStr(ix)).filter((value): value is string => Boolean(value));
     const accounts = instructions.flatMap((ix) =>
-      (ix.keys || []).map((k: any) => pubkeyStr(k)).filter(Boolean)
+      (ix.keys || []).map((k) => pubkeyStr(k)).filter((value): value is string => Boolean(value))
     ) as string[];
 
     const uniquePrograms = [...new Set(programs)];
     const uniqueAccounts = [...new Set(accounts)];
 
     const extracted = extractTransferFromInstructions(instructions);
-    let { type: transactionType, fromAddress, toAddress, amount, tokenAddress } = extracted;
+    const { type: transactionType, amount, tokenAddress } = extracted;
+    let { fromAddress, toAddress } = extracted;
 
     if (!fromAddress && transaction.feePayer) {
       fromAddress = transaction.feePayer.toBase58();
@@ -264,7 +271,7 @@ export function parseTransaction(transaction: Transaction): ParsedTransaction {
     if (!toAddress && instructions.length > 0) {
       for (const ix of instructions) {
         const firstWritable = (ix.keys || []).find(
-          (k: any) => k.isWritable && pubkeyStr(k) !== fromAddress
+          (k) => k.isWritable && pubkeyStr(k) !== fromAddress
         );
         if (firstWritable) {
           toAddress = pubkeyStr(firstWritable);
@@ -296,7 +303,7 @@ export function parseTransaction(transaction: Transaction): ParsedTransaction {
         index,
         programId: programIdStr(ix),
         program: KNOWN_PROGRAMS[programIdStr(ix)] || 'Unknown',
-        keys: (ix.keys || []).map((k: any) => ({
+        keys: (ix.keys || []).map((k) => ({
           pubkey: pubkeyStr(k),
           isSigner: !!k.isSigner,
           isWritable: !!k.isWritable,
@@ -326,4 +333,3 @@ export function parseTransaction(transaction: Transaction): ParsedTransaction {
     };
   }
 }
-

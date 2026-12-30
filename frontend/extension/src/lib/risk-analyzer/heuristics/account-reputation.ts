@@ -15,7 +15,7 @@ export interface AccountReputationResult {
  * Avalia a reputação de uma conta
  */
 export async function checkAccountReputation(
-  account: PublicKey
+  _account: PublicKey
 ): Promise<AccountReputationResult> {
   // TODO: Implementar verificação de reputação
   // - Verificar idade da conta

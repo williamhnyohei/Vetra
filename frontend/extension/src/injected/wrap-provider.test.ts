@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   installSolanaInterceptor,
   tryMonkeyPatchExistingProvider,
@@ -10,19 +10,21 @@ describe('wrap-provider', () => {
     vi.restoreAllMocks();
   });
 
-  function makeWindow(): any {
-    const w: any = {
-      postMessage: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      setTimeout: (fn: () => void, ms?: number) => globalThis.setTimeout(fn, ms ?? 0),
-      clearTimeout: (id: ReturnType<typeof setTimeout>) => globalThis.clearTimeout(id),
-    };
-    return w;
+  function makeWindow() {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    const w = frame.contentWindow;
+    if (!w) throw new Error('Missing test window');
+    const post = vi.spyOn(w, 'postMessage').mockImplementation(() => {});
+    return { w, post };
   }
 
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
   it('installSolanaInterceptor: assignment triggers postMessage on signTransaction', async () => {
-    const w = makeWindow();
+    const { w, post } = makeWindow();
     installSolanaInterceptor(w, { awaitAnalysis: false });
 
     const inner = vi.fn(async (tx: unknown) => tx);
@@ -30,30 +32,43 @@ describe('wrap-provider', () => {
 
     const client = w.solana;
     expect(client).toBeTruthy();
-    await client.signTransaction({ x: 1 });
+    await client.signTransaction!({ x: 1 });
 
-    expect(w.postMessage).toHaveBeenCalled();
-    const call = w.postMessage.mock.calls.find(
-      (c: any[]) => c[0]?.type === VETRA_TRANSACTION_REQUEST
+    expect(post).toHaveBeenCalledTimes(1);
+    const call = post.mock.calls.find(
+      (c) => c[0]?.type === VETRA_TRANSACTION_REQUEST
     );
     expect(call).toBeTruthy();
-    expect(call[0].payload.method).toBe('signTransaction');
+    expect(call?.[0].payload.method).toBe('signTransaction');
+    expect(inner).toHaveBeenCalledTimes(1);
     expect(inner).toHaveBeenCalledWith({ x: 1 });
   });
 
+  it('does not intercept twice when Phantom exposes the same provider', async () => {
+    const { w, post } = makeWindow();
+    const signTransaction = vi.fn(async (tx: unknown) => tx);
+    const provider = { signTransaction };
+    w.phantom = { solana: provider };
+    installSolanaInterceptor(w, { awaitAnalysis: false });
+    w.solana = provider;
+    await w.solana.signTransaction!({ shared: true });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(signTransaction).toHaveBeenCalledTimes(1);
+  });
+
   it('tryMonkeyPatchExistingProvider patches in place when awaitAnalysis is false', async () => {
-    const w = makeWindow();
+    const { w, post } = makeWindow();
     const inner = vi.fn(async (tx: unknown) => tx);
     w.solana = { signTransaction: inner };
 
     const ok = tryMonkeyPatchExistingProvider(w, false, 5000);
     expect(ok).toBe(true);
 
-    await w.solana.signTransaction({ y: 2 });
+    await w.solana.signTransaction!({ y: 2 });
 
-    expect(w.postMessage).toHaveBeenCalled();
-    const msg = w.postMessage.mock.calls.find(
-      (c: any[]) => c[0]?.type === VETRA_TRANSACTION_REQUEST
+    expect(post).toHaveBeenCalledTimes(1);
+    const msg = post.mock.calls.find(
+      (c) => c[0]?.type === VETRA_TRANSACTION_REQUEST
     )?.[0];
     expect(msg?.payload?.transaction).toEqual({ y: 2 });
     expect(inner).toHaveBeenCalled();

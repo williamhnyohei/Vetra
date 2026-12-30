@@ -19,7 +19,7 @@ export interface LiquidityResult {
  * Baixa liquidez ou liquidez não travada = maior risco de rugpull
  */
 export async function checkLiquidity(
-  tokenMint: PublicKey
+  _tokenMint: PublicKey
 ): Promise<LiquidityResult> {
   // TODO: Implementar verificação real
   // - Consultar pools de liquidez (Raydium, Orca, etc)

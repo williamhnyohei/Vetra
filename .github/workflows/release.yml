@@ -1,0 +1,33 @@
+name: Package extension
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vetra/extension run build
+      - name: Package extension for review
+        working-directory: frontend/extension/dist
+        run: |
+          test -f manifest.json
+          zip -r "$GITHUB_WORKSPACE/vetra-extension.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetra-extension
+          path: vetra-extension.zip
+          if-no-files-found: error

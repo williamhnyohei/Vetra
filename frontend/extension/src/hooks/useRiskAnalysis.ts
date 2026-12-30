@@ -35,7 +35,8 @@ export function useRiskAnalysis(): UseRiskAnalysisReturn {
       } else {
         throw new Error('Analysis failed');
       }
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause instanceof Error ? cause : new Error(String(cause));
       console.error('❌ Analysis error:', err);
       setError(err.message || 'Failed to analyze transaction');
       setAnalysis(null);

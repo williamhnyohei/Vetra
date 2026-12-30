@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Bug fix and feature PR templates, contribution guidelines and extension workflows.
 - Multi-Agent Risk Analysis System integration
 - Comprehensive backend API with 30+ endpoints
 - 7 frontend screens (Welcome, Home, Transaction Analysis, Wallet, Plans, Settings, History)
@@ -80,4 +81,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [Unreleased]: https://github.com/vetra/vetra/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/vetra/vetra/releases/tag/v0.1.0
-

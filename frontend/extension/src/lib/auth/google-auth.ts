@@ -13,12 +13,8 @@ export interface GoogleAuthError {
   error_description?: string;
 }
 
-import { GOOGLE_OAUTH_CONFIG } from './google-config';
 
 class GoogleAuthService {
-  private readonly CLIENT_ID = GOOGLE_OAUTH_CONFIG.CLIENT_ID;
-  private readonly SCOPES = GOOGLE_OAUTH_CONFIG.SCOPES;
-
   /**
    * Initialize Google OAuth flow
    */
@@ -126,7 +122,7 @@ class GoogleAuthService {
       const isAuth = await this.isAuthenticated();
       if (!isAuth) return null;
 
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         chrome.identity.getAuthToken({ interactive: false }, async (token) => {
           if (chrome.runtime.lastError || !token) {
             resolve(null);

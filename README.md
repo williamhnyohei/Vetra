@@ -73,6 +73,8 @@ vetra/
 
 ## Contributing
 
+See the [contribution guide](CONTRIBUTING.md#submitting-a-pr) for bug fix and feature PR templates.
+
 See detailed setup instructions in:
 - [Extension README](frontend/extension/README.md)
 - [Backend README](backend/README.md)

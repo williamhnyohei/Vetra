@@ -18,6 +18,13 @@ interface AnalysisView {
   aiSummary?: string;
 }
 
+interface LiveAnalysis extends Partial<Omit<AnalysisView, 'status'>> {
+  status?: string;
+  analysis?: Partial<import('../../services/api-service').RiskAnalysis>;
+  transactionData?: Partial<import('../../services/api-service').TransactionData>;
+  parsedTransaction?: Partial<import('../../lib/solana/transaction-parser').ParsedTransaction>;
+}
+
 interface TransactionAnalysisProps {
   onBack?: () => void;
   /** When set, this is a history review — never show Allow/Block. */
@@ -41,7 +48,12 @@ function friendlyType(type?: string): string {
   return type;
 }
 
-function mapDecisionStatus(raw: any): 'pending' | 'approved' | 'blocked' | 'rejected' {
+function mapDecisionStatus(raw: {
+  status?: string;
+  shouldBlock?: boolean;
+  blocked?: boolean;
+  userApproved?: boolean;
+}): 'pending' | 'approved' | 'blocked' | 'rejected' {
   const s = String(raw?.status || '').toLowerCase();
   if (raw?.shouldBlock || raw?.blocked || s === 'rejected' || s === 'blocked') return 'blocked';
   if (raw?.userApproved === true || s === 'approved' || s === 'completed') return 'approved';
@@ -60,7 +72,7 @@ const TransactionAnalysis: React.FC<TransactionAnalysisProps> = ({ onBack, trans
   const [analyzing, setAnalyzing] = useState(false);
   const [status, setStatus] = useState<'pending' | 'approved' | 'blocked' | 'rejected'>('approved');
 
-  const applyLiveAnalysis = useCallback((a: any) => {
+  const applyLiveAnalysis = useCallback((a: LiveAnalysis) => {
     const isAnalyzing = a.status === 'analyzing';
     const mapped = mapDecisionStatus(a);
     // Live gate only while still waiting for a decision
@@ -120,7 +132,7 @@ const TransactionAnalysis: React.FC<TransactionAnalysisProps> = ({ onBack, trans
       try {
         const api = ApiService.getInstance();
         const res = await api.getTransactionDetails(id);
-        const tx = res.transaction as any;
+        const tx = res.transaction;
         if (tx) {
           const mapped = mapDecisionStatus(tx);
           setData({

@@ -1,5 +1,5 @@
 // src/popup/App.tsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Home from './pages/Home';
 import History from './pages/History';
 import Settings from './pages/Settings';
@@ -66,7 +66,7 @@ function App() {
       return;
     }
 
-    const goToAnalysisIfLive = (analysis: any) => {
+    const goToAnalysisIfLive = (analysis?: { ts?: number; status?: string } | null) => {
       if (
         analysis &&
         Date.now() - (analysis.ts || 0) < 120_000 &&

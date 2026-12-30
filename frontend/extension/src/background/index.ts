@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import { Transaction } from '@solana/web3.js';
+import { PublicKey, Transaction } from '@solana/web3.js';
 import { parseTransaction } from '../lib/solana/transaction-parser';
 import { analyzeTransaction as analyzeLocal } from '../lib/risk-analyzer';
 import { enrichAnalysisWithOpenAI } from '../lib/ai/openai-enrichment';
@@ -9,7 +9,7 @@ import {
   normalizeTxType,
   updateLocalHistoryStatus,
 } from '../lib/history/local-history';
-import ApiService from '../services/api-service';
+import ApiService, { type RiskAnalysis, type TransactionData } from '../services/api-service';
 import AuthService from '../services/auth-service';
 import { DEFAULT_SETTINGS } from '../types/settings';
 
@@ -68,7 +68,7 @@ async function ensureAuthToken(): Promise<boolean> {
 
 async function persistHistoryRecord(opts: {
   id: string;
-  transactionData: any;
+  transactionData: Partial<TransactionData>;
   riskScore: number;
   riskLevel: string;
   reasons: string[];
@@ -163,7 +163,15 @@ function formatAmountForDisplay(raw?: string | number): string {
   return s;
 }
 
-async function maybeEnrichWithOpenAI(analysis: any, transactionData: any): Promise<any> {
+type Analysis = Pick<RiskAnalysis, 'score' | 'level' | 'reasons' | 'scoreBreakdown' | 'confidence'> & {
+  heuristics?: RiskAnalysis['heuristics'] | import('../types/transaction').RiskAnalysis['heuristics'];
+  recommendations?: string[];
+  sourceAi?: string;
+  aiModel?: string;
+  aiSummary?: string;
+};
+
+async function maybeEnrichWithOpenAI(analysis: Analysis, transactionData: Partial<TransactionData>): Promise<Analysis> {
   const { apiKey, enabled } = await getOpenAiSettings();
   if (!enabled || !apiKey) return analysis;
 
@@ -172,8 +180,8 @@ async function maybeEnrichWithOpenAI(analysis: any, transactionData: any): Promi
     to: transactionData?.to,
     amount: transactionData?.amount,
     type: transactionData?.type,
-    riskScore: analysis.score ?? analysis.riskScore ?? 0,
-    riskLevel: analysis.level ?? analysis.riskLevel ?? 'medium',
+    riskScore: analysis.score,
+    riskLevel: analysis.level,
     reasons: analysis.reasons || [],
     scoreBreakdown: analysis.scoreBreakdown,
     network: 'solana',
@@ -234,7 +242,8 @@ async function injectIntoTab(tabId: number): Promise<{ ok: boolean; error?: stri
     }
     console.log('✅ Injected Vetra into tab', tabId);
     return { ok: true };
-  } catch (e: any) {
+  } catch (cause) {
+    const e = cause instanceof Error ? cause : new Error(String(cause));
     console.warn('❌ injectIntoTab failed', tabId, e);
     return { ok: false, error: e?.message || String(e) };
   }
@@ -340,60 +349,6 @@ async function surfaceInterceptUi(partial: Record<string, unknown>): Promise<voi
     } catch {
       /* ignore */
     }
-  }
-}
-
-async function notifyHighRisk(result: {
-  riskLevel?: string;
-  riskScore?: number;
-  reasons?: string[];
-  requestId?: string;
-}): Promise<void> {
-  const payload = {
-    title: 'Vetra: alto risco detectado',
-    riskLevel: result.riskLevel,
-    riskScore: result.riskScore,
-    reasons: Array.isArray(result.reasons) ? result.reasons.slice(0, 8) : [],
-    requestId: result.requestId,
-    ts: Date.now(),
-  };
-
-  try {
-    await chrome.storage.session.set({ vetraPendingAlert: payload });
-  } catch (e) {
-    console.warn('⚠️ vetraPendingAlert session write failed:', e);
-  }
-
-  try {
-    await chrome.windows.create({
-      url: chrome.runtime.getURL('alert.html'),
-      type: 'popup',
-      width: 440,
-      height: 420,
-      focused: true,
-    });
-    return;
-  } catch (e) {
-    console.warn('⚠️ windows.create for alert failed:', e);
-  }
-
-  try {
-    await chrome.action.openPopup();
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    await chrome.notifications.create('vetra-high-risk', {
-      type: 'basic',
-      iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
-      title: 'Vetra — alto risco',
-      message:
-        (payload.reasons && payload.reasons[0]) ||
-        'Revise a transação antes de assinar.',
-    });
-  } catch (e) {
-    console.warn('⚠️ notifications.create failed:', e);
   }
 }
 
@@ -551,7 +506,7 @@ async function runLocalHeuristicAnalysis(transaction: Transaction) {
   }
 }
 
-async function handleTransactionAnalysis(payload: any, requestId?: string) {
+async function handleTransactionAnalysis(payload: { transaction?: TransactionInput; method?: string }, requestId?: string) {
   console.log('🔍 Analyzing transaction payload:', payload);
   console.log('🔐 Vetra: Intercepting sign path in background', { requestId });
 
@@ -574,7 +529,9 @@ async function handleTransactionAnalysis(payload: any, requestId?: string) {
   });
 
   const transaction = reconstructTransaction(payload?.transaction);
-  let parsedTx: any = {};
+  let parsedTx: Partial<Omit<ReturnType<typeof parseTransaction>, 'instructions'>> & {
+    instructions?: unknown[];
+  };
   try {
     parsedTx = parseTransaction(transaction);
   } catch (e) {
@@ -620,7 +577,7 @@ async function handleTransactionAnalysis(payload: any, requestId?: string) {
 
   // Fast local score first so the popup isn't empty while API/AI run
   const local = await runLocalHeuristicAnalysis(transaction);
-  let analysis: any = {
+  let analysis: Analysis = {
     score: local.score,
     level: local.level,
     reasons: local.reasons,
@@ -667,7 +624,7 @@ async function handleTransactionAnalysis(payload: any, requestId?: string) {
         // If backend score ≠ sum of kept local rows, rebuild so Total matches the list
         const remoteScore = Number(remote.score ?? remote.riskScore ?? analysis.score);
         const sumParts = (scoreBreakdown || []).reduce(
-          (acc: number, row: any) => acc + (Number(row.points) || 0),
+          (acc: number, row: { points: number }) => acc + (Number(row.points) || 0),
           0
         );
         if (
@@ -923,14 +880,22 @@ async function handleTransactionAnalysis(payload: any, requestId?: string) {
   return result;
 }
 
-async function handleRPCTransactionAnalysis(payload: any) {
+async function handleRPCTransactionAnalysis(payload: { method?: string; url?: string; params?: unknown }) {
   console.log('🔥 Analyzing RPC transaction...', payload);
   const { url, method, params } = payload || {};
 
   // Do not overwrite a richer signTransaction analysis already waiting for Block/Allow
   try {
     const { vetraLatestAnalysis } = await chrome.storage.session.get('vetraLatestAnalysis');
-    const latest = vetraLatestAnalysis as any;
+    const latest = vetraLatestAnalysis as {
+      ts?: number;
+      transactionData?: Partial<TransactionData>;
+      status?: string;
+      requestId?: string;
+      riskLevel?: string;
+      riskScore?: number;
+      reasons?: string[];
+    } | undefined;
     if (
       latest &&
       Date.now() - (latest.ts || 0) < 120_000 &&
@@ -1000,7 +965,7 @@ async function handleRPCTransactionAnalysis(payload: any) {
   return result;
 }
 
-async function handleGetAttestations(payload: any) {
+async function handleGetAttestations(payload: { transactionHash?: string }) {
   try {
     const { transactionHash } = payload || {};
     if (!transactionHash) throw new Error('Transaction hash is required');
@@ -1009,7 +974,8 @@ async function handleGetAttestations(payload: any) {
       success: true,
       attestations: response?.attestations ?? [],
     };
-  } catch (error: any) {
+  } catch (cause) {
+    const error = cause instanceof Error ? cause : new Error(String(cause));
     return {
       success: false,
       error: error?.message || String(error),
@@ -1025,7 +991,16 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-function reconstructTransaction(transactionData: any): Transaction {
+type TransactionInput = Transaction | string | Uint8Array | {
+  serialized?: string;
+  type?: string;
+  data?: number[];
+  recentBlockhash?: string;
+  feePayer?: string | PublicKey;
+  instructions?: Transaction['instructions'];
+};
+
+function reconstructTransaction(transactionData?: TransactionInput): Transaction {
   try {
     if (transactionData instanceof Transaction) return transactionData;
 
@@ -1033,7 +1008,7 @@ function reconstructTransaction(transactionData: any): Transaction {
       return Transaction.from(base64ToBytes(transactionData));
     }
 
-    if (transactionData?.serialized) {
+    if (transactionData && 'serialized' in transactionData && transactionData.serialized) {
       return Transaction.from(base64ToBytes(String(transactionData.serialized)));
     }
 
@@ -1051,7 +1026,6 @@ function reconstructTransaction(transactionData: any): Transaction {
     }
     if (transactionData?.feePayer) {
       try {
-        const { PublicKey } = require('@solana/web3.js');
         tx.feePayer =
           typeof transactionData.feePayer === 'string'
             ? new PublicKey(transactionData.feePayer)
@@ -1061,7 +1035,7 @@ function reconstructTransaction(transactionData: any): Transaction {
       }
     }
     if (Array.isArray(transactionData?.instructions) && transactionData.instructions.length) {
-      (tx as any).instructions = transactionData.instructions;
+      tx.instructions = transactionData.instructions;
     }
     return tx;
   } catch (error) {

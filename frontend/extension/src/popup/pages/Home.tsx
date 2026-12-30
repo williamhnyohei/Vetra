@@ -1,3 +1,5 @@
+import type { HistoryRow } from '../../lib/history/local-history';
+import type { TransactionHistory } from '../../services/api-service';
 import React, { useState, useEffect } from 'react';
 import { useLanguageStore } from '../../store/language-store';
 import { t } from '../../i18n';
@@ -16,7 +18,7 @@ interface HomeProps {
   onNavigateToTransaction?: (transactionId: string) => void;
 }
 
-function formatTxAmount(tx: any): string {
+function formatTxAmount(tx: HistoryRow): string {
   const raw = tx?.amount;
   if (raw === undefined || raw === null || raw === '' || raw === '0') {
     return tx?.type || '—';
@@ -44,7 +46,7 @@ const Home: React.FC<HomeProps> = ({
 }) => {
   const { language } = useLanguageStore();
   const { wallet } = useAuthStore((s) => ({ wallet: s.wallet }));
-  const [allTransactions, setAllTransactions] = useState<any[]>([]);
+  const [allTransactions, setAllTransactions] = useState<HistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [protectStatus, setProtectStatus] = useState<string | null>(null);
 
@@ -74,7 +76,7 @@ const Home: React.FC<HomeProps> = ({
           '../../lib/history/local-history'
         );
         const local = await getLocalHistory(20);
-        let apiRows: any[] = [];
+        let apiRows: TransactionHistory[] = [];
         try {
           const apiService = ApiService.getInstance();
           const response = await apiService.getTransactionHistory({ limit: 10 });

@@ -15,19 +15,6 @@ const TransactionAlert: React.FC<TransactionAlertProps> = ({
   onViewAnalysis,
   onBlock,
 }) => {
-  const getRiskColor = () => {
-    switch (riskLevel) {
-      case 'high':
-        return '#FF4444';
-      case 'medium':
-        return '#FBB500';
-      case 'low':
-        return '#00D386';
-      default:
-        return '#858C94';
-    }
-  };
-
   const getTitle = () => {
     switch (riskLevel) {
       case 'high':
