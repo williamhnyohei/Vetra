@@ -2,6 +2,10 @@
  * Local transaction history (chrome.storage).
  * Free: last 5 entries. Pro: soft-capped (effectively unlimited until cloud DB).
  */
+
+import type { TransactionHistory } from '../../services/api-service';
+
+export type HistoryRow = HistoryEntry | TransactionHistory;
 
 export interface HistoryEntry {
   id: string;
@@ -110,11 +114,11 @@ export function normalizeTxType(raw?: string): string {
 
 /** Merge API rows + local rows (dedupe by id/signature), newest first. */
 export function mergeHistory(
-  apiRows: any[],
+  apiRows: TransactionHistory[],
   localRows: HistoryEntry[],
   limit = 50
-): any[] {
-  const map = new Map<string, any>();
+): HistoryRow[] {
+  const map = new Map<string, HistoryRow>();
   for (const row of localRows) {
     const key = row.id || row.signature || JSON.stringify(row);
     map.set(String(key), row);

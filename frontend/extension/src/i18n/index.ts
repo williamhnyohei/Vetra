@@ -17,10 +17,10 @@ export const getTranslation = (lang: Language = 'en') => {
 export const t = (key: string, lang: Language = 'en', params?: Record<string, string>) => {
   const translation = getTranslation(lang);
   const keys = key.split('.');
-  let value: any = translation;
+  let value: unknown = translation;
   
   for (const k of keys) {
-    value = value?.[k];
+    value = value && typeof value === 'object' ? (value as Record<string, unknown>)[k] : undefined;
     if (value === undefined) break;
   }
   
@@ -34,7 +34,7 @@ export const t = (key: string, lang: Language = 'en', params?: Record<string, st
     return value.replace(/\{(\w+)\}/g, (match, param) => params[param] || match);
   }
   
-  return value;
+  return typeof value === 'string' ? value : key;
 };
 
 // For development - use English by default

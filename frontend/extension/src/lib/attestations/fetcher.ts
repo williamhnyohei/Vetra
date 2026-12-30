@@ -22,7 +22,7 @@ export async function fetchAttestations(
   try {
     const api = ApiService.getInstance();
     const res = await api.getAttestations(hash);
-    return (res.attestations || []).map((a: any) => ({
+    return (res.attestations || []).map((a) => ({
       id: String(a.id),
       provider: a.provider_pubkey || a.provider || '',
       providerPubkey: a.provider_pubkey || a.provider || '',
@@ -47,11 +47,8 @@ export async function fetchProviderAttestations(
 ): Promise<Attestation[]> {
   try {
     const api = ApiService.getInstance();
-    const query = new URLSearchParams({ providerPubkey: provider.toBase58() });
-    const data = await (api as any).request?.(`/attestations?${query}`) ??
-      { attestations: [] };
-    const list = data.attestations ?? data.data?.attestations ?? [];
-    return list.map((a: any) => ({
+    const { attestations: list } = await api.getAttestations({ providerPubkey: provider.toBase58() });
+    return list.map((a) => ({
       id: String(a.id),
       provider: a.provider_pubkey || provider.toBase58(),
       providerPubkey: a.provider_pubkey || provider.toBase58(),

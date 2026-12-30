@@ -139,7 +139,7 @@ const Settings: React.FC<SettingsProps> = ({ onBack }) => {
   }, [setLanguage, setTheme, user?.provider, user?.token]);
 
   // Function to save settings to backend
-  const saveSettingToBackend = async (key: keyof UserSettings, value: any) => {
+  const saveSettingToBackend = async <K extends keyof UserSettings,>(key: K, value: UserSettings[K]) => {
     // Only save to backend if user is logged in with Google
     if (user?.provider !== 'google' || !user?.token) {
       console.log('⚠️ Guest user - settings not saved to backend');

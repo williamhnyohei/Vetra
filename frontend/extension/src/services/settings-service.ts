@@ -91,7 +91,7 @@ class SettingsService {
   /**
    * Update single setting
    */
-  public async updateSetting(key: keyof UserSettings, value: any, token: string): Promise<void> {
+  public async updateSetting<K extends keyof UserSettings>(key: K, value: UserSettings[K], token: string): Promise<void> {
     try {
       const settings = { [key]: value };
       await this.updateSettings(settings, token);

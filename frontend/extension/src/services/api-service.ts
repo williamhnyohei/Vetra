@@ -13,7 +13,7 @@ export interface TransactionData {
   amount: string;
   token?: string;
   timestamp?: number;
-  instructions?: any[];
+  instructions?: unknown[];
 }
 
 export interface RiskAnalysis {
@@ -30,10 +30,10 @@ export interface RiskAnalysis {
     velocityRisk?: number;
   };
   agentAnalysis?: {
-    addressAgent?: any;
-    patternAgent?: any;
-    mlAgent?: any;
-    consensusAgent?: any;
+    addressAgent?: unknown;
+    patternAgent?: unknown;
+    mlAgent?: unknown;
+    consensusAgent?: unknown;
   };
   recommendations: string[];
   confidence: number;
@@ -51,7 +51,21 @@ export interface AnalysisResponse {
   cached?: boolean;
 }
 
+export interface AttestationRow {
+  id: string | number;
+  provider_pubkey?: string;
+  provider?: string;
+  transaction_hash?: string;
+  risk_score?: number;
+  reputation?: number;
+  stake_amount?: string;
+  created_at?: string;
+  verified?: boolean;
+}
+
 export interface TransactionHistory {
+  analysis?: { reasons?: string[] };
+  risk_reasons?: string[];
   id: string;
   signature: string;
   type: string;
@@ -228,11 +242,11 @@ class ApiService {
     transactionHash: string;
     riskScore: number;
     riskLevel: 'low' | 'medium' | 'high';
-    evidence?: any;
+    evidence?: unknown;
     stakeAmount: string;
   }): Promise<{
     success: boolean;
-    attestation: any;
+    attestation: AttestationRow;
     signature: string;
   }> {
     return this.request('/attestations', {
@@ -245,16 +259,16 @@ class ApiService {
    * Get attestations for transaction
    */
   public async getAttestations(
-    transactionHash: string
+    transactionHash: string | { providerPubkey: string }
   ): Promise<{
     success: boolean;
-    attestations: any[];
+    attestations: AttestationRow[];
   }> {
-    const query = new URLSearchParams({ transactionHash });
+    const query = new URLSearchParams(typeof transactionHash === 'string' ? { transactionHash } : transactionHash);
     const data = await this.request<{
       success: boolean;
-      attestations?: any[];
-      data?: { attestations?: any[] };
+      attestations?: AttestationRow[];
+      data?: { attestations?: AttestationRow[] };
     }>(`/attestations?${query.toString()}`);
     return {
       success: data.success,

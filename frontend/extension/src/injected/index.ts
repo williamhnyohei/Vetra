@@ -1,9 +1,9 @@
 // src/injected/index.ts
 
-import { installSolanaInterceptor } from './wrap-provider';
+import { installSolanaInterceptor, type WalletProvider } from './wrap-provider';
 
-const already = !!(window as any).__VETRA_INJECTED__;
-(window as any).__VETRA_INJECTED__ = true;
+const already = !!window.__VETRA_INJECTED__;
+window.__VETRA_INJECTED__ = true;
 console.log(
   already
     ? '🟣 Vetra injected: re-running patch'
@@ -19,8 +19,8 @@ if (!already) {
    */
   const pickProvider = function(
     kind?: 'phantom' | 'backpack' | 'solflare' | 'auto'
-  ): any | null {
-    const w = window as any;
+  ): WalletProvider | null {
+    const w = window;
 
     if (kind === 'phantom') {
       if (w.solana && (w.solana.isPhantom || w.solana.signTransaction)) {
@@ -83,11 +83,9 @@ if (!already) {
         throw new Error('No Solana provider found (Phantom/Backpack/Solflare)');
       }
 
-      let resp: any = null;
+      let resp: { publicKey?: { toString(): string } } | null = null;
       if (typeof provider.connect === 'function') {
-        resp = await provider.connect({ onlyIfTrusted: false }).catch((e: any) => {
-          throw e;
-        });
+        resp = await provider.connect({ onlyIfTrusted: false });
       }
 
       const pubkey =
@@ -108,7 +106,8 @@ if (!already) {
         },
         '*'
       );
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       console.warn('🟣 Vetra injected: connect failed →', e?.message || e);
       window.postMessage(
         {
@@ -186,12 +185,12 @@ if (!already) {
   const originalXHRSend = XMLHttpRequest.prototype.send;
 
   XMLHttpRequest.prototype.open = function (method: string, url: string | URL, async: boolean = true, username?: string | null, password?: string | null) {
-    (this as any)._vetraUrl = url.toString();
+    this._vetraUrl = url.toString();
     return originalXHROpen.call(this, method, url, async, username, password);
   };
 
   XMLHttpRequest.prototype.send = function (body?: Document | XMLHttpRequestBodyInit | null) {
-    const url = (this as any)._vetraUrl;
+    const url = this._vetraUrl;
 
     if (url && isSolanaTransaction(url, body)) {
       console.log('🔥 Vetra: Solana RPC via XHR — forwarding for analysis');

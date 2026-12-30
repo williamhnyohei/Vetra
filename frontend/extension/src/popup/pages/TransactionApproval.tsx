@@ -6,7 +6,7 @@ interface PendingTransaction {
   riskLevel: string;
   reasons: string[];
   recommendations: string[];
-  parsedTx: any;
+  parsedTx: Partial<import('../../lib/solana/transaction-parser').ParsedTransaction>;
   timestamp: number;
   heuristics?: {
     addressReputation?: number;

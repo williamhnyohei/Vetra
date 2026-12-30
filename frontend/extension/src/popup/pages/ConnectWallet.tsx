@@ -14,7 +14,7 @@ type ConnectResult = {
   provider?: 'phantom' | 'backpack' | 'solflare' | 'other';
 };
 
-async function sendToActiveTab<T = any>(msg: any): Promise<T> {
+async function sendToActiveTab<T>(msg: { type: string; payload: { provider: ProviderName } }): Promise<T> {
   return new Promise((resolve, reject) => {
     try {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -27,7 +27,8 @@ async function sendToActiveTab<T = any>(msg: any): Promise<T> {
           resolve(res);
         });
       });
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       reject(new Error(String(e?.message || e)));
     }
   });
@@ -40,7 +41,8 @@ async function requestWalletConnect(provider: ProviderName): Promise<ConnectResu
       payload: { provider },
     });
     return res;
-  } catch (e: any) {
+  } catch (cause) {
+    const e = cause instanceof Error ? cause : new Error(String(cause));
     return { success: false, error: String(e?.message || e) };
   }
 }
@@ -93,7 +95,7 @@ const ConnectWallet: React.FC<ConnectWalletProps> = ({ onBack }) => {
     // salva globalmente
     setWalletConnected({
       address: res.publicKey,
-      provider: detectedProvider as any,
+      provider: detectedProvider,
       connectedAt: Date.now(),
     });
 

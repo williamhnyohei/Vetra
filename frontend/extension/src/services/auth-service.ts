@@ -231,7 +231,7 @@ class AuthService {
    */
   private buildAuthUrl(): string {
     // Get client_id from manifest instead of hardcoding
-    const manifest = chrome.runtime.getManifest() as any;
+    const manifest = chrome.runtime.getManifest();
     const clientId = manifest.oauth2?.client_id;
     
     if (!clientId) {
@@ -332,12 +332,11 @@ class AuthService {
 
       console.log('✅ Signed in as Guest successfully');
       return true;
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(String(cause));
       console.error('❌ Guest sign in error:', error);
       // Surface message to auth-store instead of a silent false
-      throw error instanceof Error
-        ? error
-        : new Error(error?.message || 'Guest sign in failed');
+      throw error;
     }
   }
 

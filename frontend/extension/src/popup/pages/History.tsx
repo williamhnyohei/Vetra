@@ -1,3 +1,5 @@
+import type { HistoryRow } from '../../lib/history/local-history';
+import type { TransactionHistory } from '../../services/api-service';
 import React, { useState, useEffect } from 'react';
 import ApiService from '../../services/api-service';
 import { useAuthStore } from '../../store/auth-store';
@@ -10,7 +12,7 @@ interface HistoryProps {
 const History: React.FC<HistoryProps> = ({ onBack, onNavigateToPlans }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
-  const [allTransactions, setAllTransactions] = useState<any[]>([]);
+  const [allTransactions, setAllTransactions] = useState<HistoryRow[]>([]);
   const user = useAuthStore((s) => s.user);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ const History: React.FC<HistoryProps> = ({ onBack, onNavigateToPlans }) => {
       try {
         const { getLocalHistory, mergeHistory } = await import('../../lib/history/local-history');
         const local = await getLocalHistory(50);
-        let apiRows: any[] = [];
+        let apiRows: TransactionHistory[] = [];
         try {
           const apiService = ApiService.getInstance();
           const response = await apiService.getTransactionHistory({

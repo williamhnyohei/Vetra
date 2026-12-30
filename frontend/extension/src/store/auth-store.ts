@@ -101,7 +101,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       );
 
       set(next);
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(String(cause));
       console.error('Google login error:', error);
       set({
         isAuthenticated: false,
@@ -159,7 +160,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       );
 
       set(next);
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(String(cause));
       console.error('Guest login error:', error);
       set({
         isAuthenticated: false,

@@ -33,7 +33,7 @@ function isSolanaTransaction(url: string, body: unknown): body is string {
 /**
  * Extract transaction data from RPC request
  */
-function extractTransactionData(body: string): any {
+function extractTransactionData(body: string) {
   try {
     const parsed = JSON.parse(body);
     return {
@@ -95,12 +95,12 @@ const originalXHROpen = XMLHttpRequest.prototype.open;
 const originalXHRSend = XMLHttpRequest.prototype.send;
 
 XMLHttpRequest.prototype.open = function(method: string, url: string | URL, async: boolean = true, username?: string | null, password?: string | null) {
-  (this as any)._vetraUrl = url.toString();
+  this._vetraUrl = url.toString();
   return originalXHROpen.call(this, method, url, async, username, password);
 };
 
 XMLHttpRequest.prototype.send = function(body?: Document | XMLHttpRequestBodyInit | null) {
-  const url = (this as any)._vetraUrl;
+  const url = this._vetraUrl;
   
   if (url && isSolanaTransaction(url, body)) {
     console.log('🔥 SOLANA TRANSACTION DETECTED VIA XHR!');

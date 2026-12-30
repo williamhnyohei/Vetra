@@ -66,7 +66,7 @@ function App() {
       return;
     }
 
-    const goToAnalysisIfLive = (analysis: any) => {
+    const goToAnalysisIfLive = (analysis?: { ts?: number; status?: string } | null) => {
       if (
         analysis &&
         Date.now() - (analysis.ts || 0) < 120_000 &&

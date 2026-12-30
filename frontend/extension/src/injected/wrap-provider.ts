@@ -23,6 +23,40 @@ const SIGN_METHODS = [
 
 export type SignMethod = (typeof SIGN_METHODS)[number];
 
+type Sign = (...args: unknown[]) => Promise<unknown>;
+export interface WalletProvider extends Partial<Record<SignMethod, Sign>> {
+  __vetra_method_patched?: boolean;
+  isPhantom?: boolean;
+  isSolflare?: boolean;
+  providerName?: string;
+  publicKey?: { toString(): string };
+  connect?: (options: { onlyIfTrusted: boolean }) => Promise<{ publicKey?: { toString(): string } }>;
+}
+
+declare global {
+  interface Window {
+    solana?: WalletProvider;
+    phantom?: { solana?: WalletProvider };
+    backpack?: WalletProvider & { solana?: WalletProvider };
+    solflare?: WalletProvider;
+    __VETRA_INTERCEPTOR__?: boolean;
+    __VETRA_INJECTED__?: boolean;
+    __VETRA_HOOK__?: VetraHookStatus;
+    __VETRA_HOOK_DETAIL__?: string;
+  }
+  interface XMLHttpRequest {
+    _vetraUrl?: string;
+  }
+}
+
+interface SerializableTransaction {
+  serializeMessage?: () => Uint8Array;
+  serialize?: (options?: { requireAllSignatures: boolean; verifySignatures: boolean }) => Uint8Array | ArrayBuffer;
+  feePayer?: { toBase58(): string };
+  recentBlockhash?: string;
+  message?: unknown;
+}
+
 function isSignMethod(prop: string | symbol): prop is SignMethod {
   return typeof prop === 'string' && (SIGN_METHODS as readonly string[]).includes(prop);
 }
@@ -33,8 +67,8 @@ function randomId(): string {
 
 function setHookFlag(w: Window, status: VetraHookStatus, detail?: string): void {
   try {
-    (w as any).__VETRA_HOOK__ = status;
-    if (detail) (w as any).__VETRA_HOOK_DETAIL__ = detail;
+    w.__VETRA_HOOK__ = status;
+    if (detail) w.__VETRA_HOOK_DETAIL__ = detail;
   } catch {
     /* ignore */
   }
@@ -52,7 +86,7 @@ function bytesToBase64(bytes: Uint8Array): string {
  */
 function serializeTxForBridge(transaction: unknown): unknown {
   try {
-    const tx = transaction as any;
+    const tx = transaction as SerializableTransaction;
     if (!tx) return transaction;
 
     if (typeof tx.serializeMessage === 'function' && typeof tx.serialize === 'function') {
@@ -136,12 +170,17 @@ function waitForAnalysisResponse(
   });
 }
 
+// Never install the fallback on our own proxy. Its getter already intercepts signing.
+const signingProxies = new WeakSet<WalletProvider>();
+const patchedMethods = new WeakSet<Sign>();
+
 export function createSigningProxy(
-  target: any,
+  target: WalletProvider,
   w: Window,
   options: { awaitAnalysis: boolean; analysisTimeoutMs: number }
-): any {
-  return new Proxy(target, {
+): WalletProvider {
+  if (signingProxies.has(target)) return target;
+  const proxy = new Proxy(target, {
     get(t, prop, receiver) {
       const original = Reflect.get(t, prop, receiver);
 
@@ -149,7 +188,9 @@ export function createSigningProxy(
         return original;
       }
 
-      return async function interceptSign(this: unknown, ...args: any[]) {
+      if (patchedMethods.has(original)) return original.bind(t);
+
+      return async function interceptSign(this: unknown, ...args: unknown[]) {
         const requestId = randomId();
         console.log('🔐 Vetra: Intercepting', String(prop), 'id=' + requestId);
         postIntercept(w, prop, args[0], requestId);
@@ -165,41 +206,44 @@ export function createSigningProxy(
       };
     },
   });
+  signingProxies.add(proxy);
+  return proxy;
 }
 
 /**
  * If window.solana already exists as a plain object, patch methods in place (non-configurable property fallback).
  */
 export function tryMonkeyPatchExistingProvider(
-  w: any,
+  w: Window,
   awaitAnalysis: boolean,
   analysisTimeoutMs: number
 ): boolean {
   const sol = w.solana;
   if (!sol || typeof sol !== 'object') return false;
-  if ((sol as any).__vetra_method_patched) return true;
+  if (signingProxies.has(sol) || sol.__vetra_method_patched) return true;
 
   let patched = 0;
   for (const m of SIGN_METHODS) {
     const orig = sol[m];
     if (typeof orig !== 'function') continue;
     const methodName = m;
-    (sol as any)[m] = async function patchedSign(this: unknown, ...args: any[]) {
+    sol[m] = async function patchedSign(this: unknown, ...args: unknown[]) {
       const requestId = randomId();
-      postIntercept(w as Window, methodName, args[0], requestId);
+      postIntercept(w, methodName, args[0], requestId);
       if (awaitAnalysis) {
-        const decision = await waitForAnalysisResponse(w as Window, requestId, analysisTimeoutMs);
+        const decision = await waitForAnalysisResponse(w, requestId, analysisTimeoutMs);
         if (decision.shouldBlock || !decision.approved) {
           throw new Error('Transaction blocked by Vetra security analysis');
         }
       }
       return orig.apply(sol, args);
     };
+    patchedMethods.add(sol[m]);
     patched += 1;
   }
   if (patched > 0) {
     try {
-      (sol as any).__vetra_method_patched = true;
+      sol.__vetra_method_patched = true;
     } catch {
       /* ignore */
     }
@@ -217,27 +261,27 @@ export interface InstallSolanaInterceptorOptions {
  * Installs getter/setter on window.solana so the first assignment (wallet) is wrapped with a Proxy.
  */
 export function installSolanaInterceptor(
-  w: Window & typeof globalThis,
+  w: Window,
   options: InstallSolanaInterceptorOptions = {}
 ): void {
   const awaitAnalysis = options.awaitAnalysis ?? VETRA_AWAIT_ANALYSIS;
   const analysisTimeoutMs = options.analysisTimeoutMs ?? 90_000;
 
-  if ((w as any).__VETRA_INTERCEPTOR__) {
+  if (w.__VETRA_INTERCEPTOR__) {
     setHookFlag(w, 'installed', 'already_present');
     tryMonkeyPatchExistingProvider(w, awaitAnalysis, analysisTimeoutMs);
     tryPatchPhantom(w, awaitAnalysis, analysisTimeoutMs);
     return;
   }
-  (w as any).__VETRA_INTERCEPTOR__ = true;
+  w.__VETRA_INTERCEPTOR__ = true;
 
-  let stored: any = null;
-  let wrapped: any = null;
+  let stored: WalletProvider | null = null;
+  let wrapped: WalletProvider | null = null;
 
   // Capture wallet if it already defined window.solana (Phantom race)
-  let preexisting: any = null;
+  let preexisting: WalletProvider | undefined | null = null;
   try {
-    preexisting = (w as any).solana;
+    preexisting = w.solana;
   } catch {
     /* ignore */
   }
@@ -249,7 +293,7 @@ export function installSolanaInterceptor(
       get() {
         return wrapped || stored;
       },
-      set(newProvider: any) {
+      set(newProvider: WalletProvider | null) {
         stored = newProvider;
         if (!newProvider) {
           wrapped = null;
@@ -271,8 +315,8 @@ export function installSolanaInterceptor(
     }
 
     setHookFlag(w, 'installed');
-  } catch (e: any) {
-    setHookFlag(w, 'failed', e?.message || String(e));
+  } catch (e) {
+    setHookFlag(w, 'failed', e instanceof Error ? e.message : String(e));
     if (tryMonkeyPatchExistingProvider(w, awaitAnalysis, analysisTimeoutMs)) {
       setHookFlag(w, 'late_patched', 'monkey_patch_existing');
     }
@@ -293,36 +337,37 @@ export function installSolanaInterceptor(
 }
 
 function tryPatchPhantom(
-  w: any,
+  w: Window,
   awaitAnalysis: boolean,
   analysisTimeoutMs: number
 ): boolean {
   try {
     const phantom = w.phantom?.solana;
     if (!phantom || typeof phantom.signTransaction !== 'function') return false;
-    if ((phantom as any).__vetra_method_patched) return true;
+    if (signingProxies.has(phantom) || phantom.__vetra_method_patched) return true;
 
     let patched = 0;
     for (const m of SIGN_METHODS) {
       const orig = phantom[m];
       if (typeof orig !== 'function') continue;
       const methodName = m;
-      (phantom as any)[m] = async function patchedSign(this: unknown, ...args: any[]) {
+      phantom[m] = async function patchedSign(this: unknown, ...args: unknown[]) {
         const requestId = randomId();
-        postIntercept(w as Window, methodName, args[0], requestId);
+        postIntercept(w, methodName, args[0], requestId);
         if (awaitAnalysis) {
-          const decision = await waitForAnalysisResponse(w as Window, requestId, analysisTimeoutMs);
+          const decision = await waitForAnalysisResponse(w, requestId, analysisTimeoutMs);
           if (decision.shouldBlock || !decision.approved) {
             throw new Error('Transaction blocked by Vetra security analysis');
           }
         }
         return orig.apply(phantom, args);
       };
+      patchedMethods.add(phantom[m]);
       patched += 1;
     }
     if (patched > 0) {
       try {
-        (phantom as any).__vetra_method_patched = true;
+        phantom.__vetra_method_patched = true;
       } catch {
         /* ignore */
       }

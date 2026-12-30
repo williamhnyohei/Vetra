@@ -28,7 +28,7 @@ function copyExtensionStatic() {
 function iifeContentAndInjected() {
   return {
     name: 'iife-content-and-injected',
-    generateBundle(_options: unknown, bundle: Record<string, any>) {
+    generateBundle(_options: unknown, bundle: import('vite').Rollup.OutputBundle) {
       for (const fileName of ['injected.js', 'content.js']) {
         const chunk = bundle[fileName];
         if (chunk?.type === 'chunk' && typeof chunk.code === 'string') {
