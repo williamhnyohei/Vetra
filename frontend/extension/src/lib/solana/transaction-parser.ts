@@ -2,7 +2,7 @@
  * Transaction Parser - Extrai informações de transações Solana
  */
 
-import { Transaction, PublicKey, SystemProgram } from '@solana/web3.js';
+import { Transaction, SystemProgram } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 
 export interface ParsedTransaction {
@@ -255,7 +255,8 @@ export function parseTransaction(transaction: Transaction): ParsedTransaction {
     const uniqueAccounts = [...new Set(accounts)];
 
     const extracted = extractTransferFromInstructions(instructions);
-    let { type: transactionType, fromAddress, toAddress, amount, tokenAddress } = extracted;
+    const { type: transactionType, amount, tokenAddress } = extracted;
+    let { fromAddress, toAddress } = extracted;
 
     if (!fromAddress && transaction.feePayer) {
       fromAddress = transaction.feePayer.toBase58();
@@ -326,4 +327,3 @@ export function parseTransaction(transaction: Transaction): ParsedTransaction {
     };
   }
 }
-

@@ -17,7 +17,7 @@ if (!already) {
    * Tenta descobrir o provider de acordo com o que o popup pediu.
    * Suporta: phantom, backpack, solflare e auto.
    */
-  function pickProvider(
+  const pickProvider = function(
     kind?: 'phantom' | 'backpack' | 'solflare' | 'auto'
   ): any | null {
     const w = window as any;
@@ -58,7 +58,7 @@ if (!already) {
     }
 
     return null;
-  }
+  };
 
   /**
    * Handler de CONECTAR — vem do content (que veio do popup)
@@ -128,7 +128,7 @@ if (!already) {
   // RPC interceptors (fallback path when provider wrap is bypassed)
   // =============================================================================
 
-  function isSolanaTransaction(url: string, body: any): boolean {
+  const isSolanaTransaction = function(url: string, body: unknown): body is string {
     const isSolanaRPC =
       url &&
       (url.includes('solana') ||
@@ -149,13 +149,13 @@ if (!already) {
     }
 
     return false;
-  }
+  };
 
   const originalFetch = window.fetch;
-  (window as any).fetch = async function (...args: any[]) {
+  window.fetch = async function (this: Window, ...args: Parameters<typeof originalFetch>) {
     const [urlOrRequest, options] = args;
-    const url = typeof urlOrRequest === 'string' ? urlOrRequest : urlOrRequest?.url;
-    const body = options?.body || (typeof urlOrRequest === 'object' ? urlOrRequest?.body : null);
+    const url = urlOrRequest instanceof Request ? urlOrRequest.url : String(urlOrRequest);
+    const body = options?.body ?? (urlOrRequest instanceof Request ? urlOrRequest.body : null);
 
     if (url && isSolanaTransaction(url, body)) {
       console.log('🔥 Vetra: Solana RPC via fetch — forwarding for analysis');
@@ -185,9 +185,9 @@ if (!already) {
   const originalXHROpen = XMLHttpRequest.prototype.open;
   const originalXHRSend = XMLHttpRequest.prototype.send;
 
-  XMLHttpRequest.prototype.open = function (method: string, url: string | URL, ...args: any[]) {
+  XMLHttpRequest.prototype.open = function (method: string, url: string | URL, async: boolean = true, username?: string | null, password?: string | null) {
     (this as any)._vetraUrl = url.toString();
-    return originalXHROpen.apply(this, [method, url, ...args]);
+    return originalXHROpen.call(this, method, url, async, username, password);
   };
 
   XMLHttpRequest.prototype.send = function (body?: Document | XMLHttpRequestBodyInit | null) {

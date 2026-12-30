@@ -11,7 +11,6 @@ const History: React.FC<HistoryProps> = ({ onBack, onNavigateToPlans }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
   const [allTransactions, setAllTransactions] = useState<any[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
   const user = useAuthStore((s) => s.user);
 
   useEffect(() => {
@@ -42,10 +41,8 @@ const History: React.FC<HistoryProps> = ({ onBack, onNavigateToPlans }) => {
             limit: 10,
           });
           apiRows = response.transactions || [];
-          setTotalPages(response.pagination?.pages || 1);
         } catch (error) {
           console.warn('API history unavailable, using local only', error);
-          setTotalPages(1);
         }
         setAllTransactions(mergeHistory(apiRows, local, 50));
       } catch (error) {
@@ -108,12 +105,6 @@ const History: React.FC<HistoryProps> = ({ onBack, onNavigateToPlans }) => {
       default:
         return null;
     }
-  };
-
-  const getRiskColor = (risk: number) => {
-    if (risk >= 70) return '#FF4444'; // Red
-    if (risk >= 40) return '#FF8800'; // Orange
-    return '#00D386'; // Green
   };
 
   const getRiskBackgroundColor = (risk: number) => {

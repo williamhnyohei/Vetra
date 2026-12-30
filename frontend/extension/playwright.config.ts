@@ -7,7 +7,6 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const distDir = resolve(root, 'dist');
 
 if (!existsSync(resolve(distDir, 'manifest.json'))) {
-  // eslint-disable-next-line no-console
   console.warn(
     '[playwright] dist/manifest.json não encontrado. Execute `pnpm run build` na pasta frontend/extension antes dos e2e.'
   );

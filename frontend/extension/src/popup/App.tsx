@@ -1,5 +1,5 @@
 // src/popup/App.tsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Home from './pages/Home';
 import History from './pages/History';
 import Settings from './pages/Settings';

@@ -3,13 +3,10 @@
 
 console.log('🔥 Vetra RPC Interceptor loading...');
 
-// Track intercepted transactions
-const interceptedTransactions = new Map<string, any>();
-
 /**
  * Check if a request is a Solana sendTransaction RPC call
  */
-function isSolanaTransaction(url: string, body: any): boolean {
+function isSolanaTransaction(url: string, body: unknown): body is string {
   // Check if URL is a Solana RPC endpoint
   const isSolanaRPC = url.includes('solana') || 
                       url.includes('mainnet') || 
@@ -53,10 +50,10 @@ function extractTransactionData(body: string): any {
  * Intercept fetch() calls
  */
 const originalFetch = window.fetch;
-(window as any).fetch = async function(...args: any[]) {
+window.fetch = async function (this: Window, ...args: Parameters<typeof originalFetch>) {
   const [urlOrRequest, options] = args;
-  const url = typeof urlOrRequest === 'string' ? urlOrRequest : urlOrRequest.url;
-  const body = options?.body || (typeof urlOrRequest === 'object' ? urlOrRequest.body : null);
+  const url = urlOrRequest instanceof Request ? urlOrRequest.url : String(urlOrRequest);
+  const body = options?.body ?? (urlOrRequest instanceof Request ? urlOrRequest.body : null);
 
   console.log('🌐 Fetch intercepted:', url);
 
@@ -97,9 +94,9 @@ console.log('✅ Fetch interceptor installed');
 const originalXHROpen = XMLHttpRequest.prototype.open;
 const originalXHRSend = XMLHttpRequest.prototype.send;
 
-XMLHttpRequest.prototype.open = function(method: string, url: string | URL, ...args: any[]) {
+XMLHttpRequest.prototype.open = function(method: string, url: string | URL, async: boolean = true, username?: string | null, password?: string | null) {
   (this as any)._vetraUrl = url.toString();
-  return originalXHROpen.apply(this, [method, url, ...args]);
+  return originalXHROpen.call(this, method, url, async, username, password);
 };
 
 XMLHttpRequest.prototype.send = function(body?: Document | XMLHttpRequestBodyInit | null) {

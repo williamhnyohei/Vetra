@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import { Transaction } from '@solana/web3.js';
+import { PublicKey, Transaction } from '@solana/web3.js';
 import { parseTransaction } from '../lib/solana/transaction-parser';
 import { analyzeTransaction as analyzeLocal } from '../lib/risk-analyzer';
 import { enrichAnalysisWithOpenAI } from '../lib/ai/openai-enrichment';
@@ -340,60 +340,6 @@ async function surfaceInterceptUi(partial: Record<string, unknown>): Promise<voi
     } catch {
       /* ignore */
     }
-  }
-}
-
-async function notifyHighRisk(result: {
-  riskLevel?: string;
-  riskScore?: number;
-  reasons?: string[];
-  requestId?: string;
-}): Promise<void> {
-  const payload = {
-    title: 'Vetra: alto risco detectado',
-    riskLevel: result.riskLevel,
-    riskScore: result.riskScore,
-    reasons: Array.isArray(result.reasons) ? result.reasons.slice(0, 8) : [],
-    requestId: result.requestId,
-    ts: Date.now(),
-  };
-
-  try {
-    await chrome.storage.session.set({ vetraPendingAlert: payload });
-  } catch (e) {
-    console.warn('⚠️ vetraPendingAlert session write failed:', e);
-  }
-
-  try {
-    await chrome.windows.create({
-      url: chrome.runtime.getURL('alert.html'),
-      type: 'popup',
-      width: 440,
-      height: 420,
-      focused: true,
-    });
-    return;
-  } catch (e) {
-    console.warn('⚠️ windows.create for alert failed:', e);
-  }
-
-  try {
-    await chrome.action.openPopup();
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    await chrome.notifications.create('vetra-high-risk', {
-      type: 'basic',
-      iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
-      title: 'Vetra — alto risco',
-      message:
-        (payload.reasons && payload.reasons[0]) ||
-        'Revise a transação antes de assinar.',
-    });
-  } catch (e) {
-    console.warn('⚠️ notifications.create failed:', e);
   }
 }
 
@@ -1051,7 +997,6 @@ function reconstructTransaction(transactionData: any): Transaction {
     }
     if (transactionData?.feePayer) {
       try {
-        const { PublicKey } = require('@solana/web3.js');
         tx.feePayer =
           typeof transactionData.feePayer === 'string'
             ? new PublicKey(transactionData.feePayer)

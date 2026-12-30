@@ -136,7 +136,7 @@ const Settings: React.FC<SettingsProps> = ({ onBack }) => {
     };
 
     loadSettings();
-  }, []); // Empty dependency array - only load once on mount
+  }, [setLanguage, setTheme, user?.provider, user?.token]);
 
   // Function to save settings to backend
   const saveSettingToBackend = async (key: keyof UserSettings, value: any) => {

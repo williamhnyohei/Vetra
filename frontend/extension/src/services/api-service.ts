@@ -17,6 +17,9 @@ export interface TransactionData {
 }
 
 export interface RiskAnalysis {
+  scoreBreakdown?: Array<{ factor: string; points: number; detail?: string }>;
+  riskScore?: number;
+  riskLevel?: RiskAnalysis['level'];
   score: number;
   level: 'low' | 'medium' | 'high';
   reasons: string[];
